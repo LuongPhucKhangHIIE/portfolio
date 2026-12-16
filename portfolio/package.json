@@ -1,7 +1,0 @@
-{
-  "name": "phuc-khang-space-portfolio",
-  "version": "1.1.0",
-  "private": true,
-  "type": "module",
-  "description": "Static portfolio with a self-contained Three.js orbital scene"
-}
