@@ -97,3 +97,13 @@ html{scroll-padding-top:var(--page-header);scroll-snap-type:y mandatory}
 
 /* Clear professional identity, without a display slogan. */
 .hero-role{display:block;font-size:clamp(24px,2.7vw,36px);letter-spacing:-.025em;color:var(--text);line-height:1.25;margin-top:14px}
+
+/* Keep annotation text outside the central planet and its moving facets. */
+.orbit-scene .scene-label.top{top:-8px;left:0;max-width:100%}
+.orbit-scene .orbit-caption{bottom:0;left:0}
+.orbit-scene .scene-label.bottom{bottom:-6px;right:0;max-width:100%}
+@media(max-width:760px){
+  .overview-page .orbit-scene{margin-top:36px;margin-bottom:24px}
+  .orbit-scene .scene-label.top{top:-12px}
+  .orbit-scene .scene-label.bottom{bottom:-6px}
+}

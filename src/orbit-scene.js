@@ -1,5 +1,6 @@
 import * as THREE from './vendor/three/three.module.js';
 import './project-journey.js';
+import frogShape from './frog-shape.js';
 
 // All geometry and the small glow texture are generated at runtime.
 // The scene has genuine perspective, lighting and depth occlusion.
@@ -45,18 +46,104 @@ function createOrbitalScene(host) {
   system.add(planet);
   const surface = new THREE.Mesh(
     new THREE.IcosahedronGeometry(1.02, 1),
-    new THREE.MeshStandardMaterial({
-      color: 0x60527f, metalness: 0.18, roughness: 0.7, flatShading: true,
-      emissive: 0x0a071b, emissiveIntensity: 0.25
+    new THREE.MeshPhysicalMaterial({
+      color: 0x8174aa, metalness: 0, roughness: 0.19, flatShading: true,
+      transparent: true, opacity: 0.30, depthWrite: false,
+      side: THREE.DoubleSide, forceSinglePass: true,
+      ior: 1.45, clearcoat: 0.65, clearcoatRoughness: 0.16,
+      envMapIntensity: 0.45, emissive: 0x0a071b, emissiveIntensity: 0.12
     })
   );
+  // Separate vertices let each triangle translate rigidly along its face normal.
+  const facetGeometry = surface.geometry.index ? surface.geometry.toNonIndexed() : surface.geometry;
+  surface.geometry = facetGeometry;
+  const facetPositions = facetGeometry.getAttribute('position');
+  facetPositions.setUsage(THREE.DynamicDrawUsage);
+  const restPositions = facetPositions.array.slice();
+  const faces = [];
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  for (let vertex = 0; vertex < facetPositions.count; vertex += 3) {
+    a.fromBufferAttribute(facetPositions, vertex);
+    b.fromBufferAttribute(facetPositions, vertex + 1);
+    c.fromBufferAttribute(facetPositions, vertex + 2);
+    const normal = b.clone().sub(a).cross(c.clone().sub(a)).normalize();
+    faces.push({vertex, normal, phase: Math.random()*Math.PI*2,
+      speed: 0.65 + Math.random()*1.05, amplitude: 0.035 + Math.random()*0.055,
+      variation: Math.random()*Math.PI*2});
+  }
+  facetGeometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1.4);
   planet.add(surface);
+  // Procedural studio light panels supply subtle real environment reflections.
+  // No opaque inner body: the facets remain visibly translucent.
+  const reflectionScene = new THREE.Scene();
+  reflectionScene.background = new THREE.Color(0x080910);
+  const panelGeometry = new THREE.PlaneGeometry(5, 2);
+  const panelMaterials = [];
+  for (const [color, x, y, z] of [[0xbca4ed,-4,3,2],[0x72cbdc,4,0,-2],[0xbda1d0,0,-4,1]]) {
+    const material = new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide});
+    panelMaterials.push(material);
+    const panel = new THREE.Mesh(panelGeometry, material);
+    panel.position.set(x,y,z); panel.lookAt(0,0,0); reflectionScene.add(panel);
+  }
+  const reflectionGenerator = new THREE.PMREMGenerator(renderer);
+  const reflectionMap = reflectionGenerator.fromScene(reflectionScene,0.04,0.1,20,{size:128});
+  surface.material.envMap = reflectionMap.texture;
+  reflectionGenerator.dispose(); panelGeometry.dispose();
+  panelMaterials.forEach(material=>material.dispose());
 
-  const facetEdges = new THREE.LineSegments(
-    new THREE.EdgesGeometry(surface.geometry, 1),
-    new THREE.LineBasicMaterial({ color: 0xbba3ee, transparent: true, opacity: 0.19 })
-  );
+  // A solid, bevelled emblem with actual eye cutouts and visible side walls.
+  const logoShape = new THREE.Shape(frogShape.outline.map(([x,y])=>new THREE.Vector2(x,y)));
+  for(const hole of frogShape.holes) logoShape.holes.push(new THREE.Path(hole.map(([x,y])=>new THREE.Vector2(x,y))));
+  const logoGeometry = new THREE.ExtrudeGeometry(logoShape,{
+    depth:0.18,bevelEnabled:true,bevelThickness:0.018,bevelSize:0.012,bevelSegments:2,steps:1,curveSegments:8
+  });
+  logoGeometry.translate(0,0,-0.09);
+  const logoPositions = logoGeometry.getAttribute('position');
+  const logoColors = new Float32Array(logoPositions.count*3);
+  const purpleColor = new THREE.Color(0xc7adff), cyanColor = new THREE.Color(0x7adfea);
+  const mixedColor = new THREE.Color();
+  for(let i=0;i<logoPositions.count;i++){
+    const mix=THREE.MathUtils.clamp((logoPositions.getX(i)-logoPositions.getY(i)+1.1)/2.2,0,1);
+    mixedColor.copy(purpleColor).lerp(cyanColor,mix);
+    mixedColor.toArray(logoColors,i*3);
+  }
+  logoGeometry.setAttribute('color',new THREE.BufferAttribute(logoColors,3));
+  const logo = new THREE.Mesh(logoGeometry,new THREE.MeshPhysicalMaterial({
+    vertexColors:true,metalness:0.22,roughness:0.26,clearcoat:0.5,clearcoatRoughness:0.22,
+    envMap:reflectionMap.texture,envMapIntensity:0.5,emissive:0x171024,emissiveIntensity:0.24
+  }));
+  system.add(logo);
+
+  const edgeGeometry = new THREE.BufferGeometry();
+  const edgePositions = new THREE.Float32BufferAttribute(new Float32Array(faces.length*18),3);
+  edgePositions.setUsage(THREE.DynamicDrawUsage);
+  edgeGeometry.setAttribute('position',edgePositions);
+  edgeGeometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(),1.4);
+  const facetEdges = new THREE.LineSegments(edgeGeometry,
+    new THREE.LineBasicMaterial({color:0xbba3ee,transparent:true,opacity:0.10}));
   planet.add(facetEdges);
+  function moveFacets(time) {
+    for (let faceIndex=0;faceIndex<faces.length;faceIndex++) {
+      const face=faces[faceIndex];
+      // Independent, gently modulated pulses: no shared outward/inward beat.
+      const wave=(Math.sin(time*face.speed+face.phase+
+        Math.sin(time*0.29+face.variation)*0.8)+1)*0.5;
+      const offset=face.amplitude*Math.pow(wave,3);
+      for(let corner=0;corner<3;corner++) {
+        const index=(face.vertex+corner)*3;
+        facetPositions.array[index]=restPositions[index]+face.normal.x*offset;
+        facetPositions.array[index+1]=restPositions[index+1]+face.normal.y*offset;
+        facetPositions.array[index+2]=restPositions[index+2]+face.normal.z*offset;
+      }
+      for(let edge=0;edge<3;edge++) for(let end=0;end<2;end++) {
+        const source=(face.vertex+(edge+end)%3)*3;
+        const dest=faceIndex*18+edge*6+end*3;
+        for(let axis=0;axis<3;axis++)edgePositions.array[dest+axis]=facetPositions.array[source+axis];
+      }
+    }
+    facetPositions.needsUpdate=true;
+    edgePositions.needsUpdate=true;
+  }
 
   // A view-dependent atmospheric rim, rather than a flat CSS circle.
   const atmosphere = new THREE.Mesh(
@@ -281,10 +368,14 @@ function createOrbitalScene(host) {
   let lost = false;
   let disposed = false;
   const pointer = new THREE.Vector2();
-  const targetRotation = new THREE.Vector2();
+  const angularVelocity = new THREE.Vector2();
+  let lastPointer = null;
 
   function placeObjects() {
+    moveFacets(elapsed);
     planet.rotation.y = elapsed * 0.09;
+    logo.rotation.y = Math.sin(elapsed*0.22)*0.32;
+    logo.rotation.z = Math.sin(elapsed*0.3)*0.035;
     system.position.y = Math.sin(elapsed * 0.35) * 0.055;
     system.rotation.x = pointer.y;
     system.rotation.y = pointer.x;
@@ -318,8 +409,9 @@ function createOrbitalScene(host) {
     const dt = Math.min((time - previousTime) / 1000, 0.05);
     previousTime = time;
     elapsed += dt;
-    const smoothing = 1 - Math.exp(-dt * 3);
-    pointer.lerp(targetRotation, smoothing);
+    pointer.addScaledVector(angularVelocity,dt);
+    angularVelocity.multiplyScalar(Math.exp(-1.65*dt));
+    host.dataset.spinSpeed = angularVelocity.length().toFixed(3);
     draw();
   }
   function updatePlayback() {
@@ -332,7 +424,6 @@ function createOrbitalScene(host) {
   }
   const worldPoint = new THREE.Vector3();
   const screenPoint = new THREE.Vector3();
-  const raycaster = new THREE.Raycaster();
   function getScreenPoint(index) {
     const satellite = satellites[index];
     scene.updateMatrixWorld(true);
@@ -347,12 +438,9 @@ function createOrbitalScene(host) {
     scene.updateMatrixWorld(true);
     satellites.forEach((satellite, index) => {
       const point = getScreenPoint(index);
-      satellite.pivot.getWorldPosition(worldPoint);
-      const distance = camera.position.distanceTo(worldPoint);
-      raycaster.set(camera.position, worldPoint.clone().sub(camera.position).normalize());
-      const obstruction = raycaster.intersectObject(surface, false)[0];
-      const hidden = satellite.detached || (obstruction && obstruction.distance < distance - satellite.radius);
-      satellite.hit.hidden = Boolean(hidden);
+      // The glass planet does not block interaction with visible rear satellites.
+      // Only a satellite travelling to a project loses its orbital hit target.
+      satellite.hit.hidden = satellite.detached;
       satellite.hit.classList.toggle('popup-below', point.y < 260);
       satellite.hit.style.left = `${point.x - bounds.left}px`;
       satellite.hit.style.top = `${point.y - bounds.top}px`;
@@ -389,16 +477,28 @@ function createOrbitalScene(host) {
     draw();
   }
   function handlePointer(event) {
-    if (paused || hoverIsPaused() || event.pointerType === 'touch') return;
-    const bounds = host.getBoundingClientRect();
-    targetRotation.set(
-      ((event.clientX - bounds.left) / bounds.width - 0.5) * 0.22,
-      ((event.clientY - bounds.top) / bounds.height - 0.5) * 0.14
-    );
+    if (paused || hoverIsPaused() || event.pointerType === 'touch') {lastPointer=null;return;}
+    const now=event.timeStamp;
+    if(lastPointer){
+      const dt=Math.max(0.008,Math.min((now-lastPointer.time)/1000,0.06));
+      const bounds=host.getBoundingClientRect();
+      const dx=(event.clientX-lastPointer.x)/bounds.width;
+      const dy=(event.clientY-lastPointer.y)/bounds.height;
+      // Movement speed controls angular velocity, independently of frame rate.
+      angularVelocity.lerp(new THREE.Vector2(
+        THREE.MathUtils.clamp(dx*3.6/dt,-5,5),
+        THREE.MathUtils.clamp(dy*3.6/dt,-5,5)),0.48);
+    }
+    lastPointer={x:event.clientX,y:event.clientY,time:now};
   }
-  function resetPointer() { targetRotation.set(0, 0); }
+  function resetPointer() {
+    // Preserve momentum on leave; reset only the sample used for the next entry.
+    lastPointer=null;
+  }
   function motionChanged(event) {
     paused = event.detail.paused;
+    lastPointer=null;
+    if(paused)angularVelocity.set(0,0);
     updatePlayback();
   }
   function visibilityChanged() { updatePlayback(); }
@@ -439,7 +539,7 @@ function createOrbitalScene(host) {
     });
     geometries.forEach(geometry => geometry.dispose());
     materials.forEach(material => material.dispose());
-    glowTexture.dispose(); renderer.dispose();
+    reflectionMap.dispose(); glowTexture.dispose(); renderer.dispose();
   });
   window.addEventListener('pageshow', event => {
     if (event.persisted) { resize(); updatePlayback(); }
@@ -453,6 +553,14 @@ function createOrbitalScene(host) {
   host.dataset.orbitCount = String(orbitDefinitions.length);
   host.dataset.satelliteCount = String(satellites.length);
   host.dataset.planetGeometry = 'IcosahedronGeometry';
+  host.dataset.facetMotion = 'independent-face-normals';
+  host.dataset.facetOpacity = '0.30';
+  host.dataset.facetMaterial = 'physical-glass';
+  host.dataset.rearSatelliteInteraction = 'enabled';
+  host.dataset.coreModel = 'extruded-mrfrog-logo';
+  host.dataset.pointerMotion = 'inertial';
+  host.dataset.facetCount = String(faces.length);
   host.dataset.orbitHighlightFraction = '0.30';
   updatePlayback();
 }
+
