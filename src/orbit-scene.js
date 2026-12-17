@@ -95,8 +95,37 @@ function createOrbitalScene(host) {
   const logoShape = new THREE.Shape(frogShape.outline.map(([x,y])=>new THREE.Vector2(x,y)));
   for(const hole of frogShape.holes) logoShape.holes.push(new THREE.Path(hole.map(([x,y])=>new THREE.Vector2(x,y))));
   const logoGeometry = new THREE.ExtrudeGeometry(logoShape,{
-    depth:0.18,bevelEnabled:true,bevelThickness:0.018,bevelSize:0.012,bevelSegments:2,steps:1,curveSegments:8
+    depth:0.18,bevelEnabled:true,bevelThickness:0.012,bevelSize:0.006,bevelSegments:4,steps:1,curveSegments:8
   });
+  // ExtrudeGeometry duplicates vertices and otherwise shades side triangles flat.
+  // Weld only their shading normals; keep the two planar caps crisp and flat.
+  const sideGroup=logoGeometry.groups.find(group=>group.materialIndex===1);
+  const positions=logoGeometry.getAttribute('position');
+  const normals=logoGeometry.getAttribute('normal');
+  const normalSums=new Map();
+  const vertexKey=i=>[positions.getX(i),positions.getY(i),positions.getZ(i)]
+    .map(value=>Math.round(value*100000)).join(',');
+  if(sideGroup){
+    const triangle=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()];
+    const u=new THREE.Vector3(),v=new THREE.Vector3(),faceNormal=new THREE.Vector3();
+    for(let i=sideGroup.start;i<sideGroup.start+sideGroup.count;i+=3){
+      triangle.forEach((point,corner)=>point.fromBufferAttribute(positions,i+corner));
+      faceNormal.crossVectors(u.subVectors(triangle[1],triangle[0]),v.subVectors(triangle[2],triangle[0])).normalize();
+      for(let corner=0;corner<3;corner++){
+        u.subVectors(triangle[(corner+1)%3],triangle[corner]).normalize();
+        v.subVectors(triangle[(corner+2)%3],triangle[corner]).normalize();
+        const weight=Math.acos(THREE.MathUtils.clamp(u.dot(v),-1,1));
+        const key=vertexKey(i+corner);
+        if(!normalSums.has(key))normalSums.set(key,new THREE.Vector3());
+        normalSums.get(key).addScaledVector(faceNormal,weight);
+      }
+    }
+    for(let i=sideGroup.start;i<sideGroup.start+sideGroup.count;i++){
+      const normal=normalSums.get(vertexKey(i)).clone().normalize();
+      normals.setXYZ(i,normal.x,normal.y,normal.z);
+    }
+    normals.needsUpdate=true;
+  }
   logoGeometry.translate(0,0,-0.09);
   const logoPositions = logoGeometry.getAttribute('position');
   const logoColors = new Float32Array(logoPositions.count*3);
@@ -370,6 +399,12 @@ function createOrbitalScene(host) {
   const pointer = new THREE.Vector2();
   const angularVelocity = new THREE.Vector2();
   let lastPointer = null;
+  let lastInteraction = -Infinity, quietSeconds = 0, returnProgress = 0;
+  let returningHome = false;
+  const returnOrigin = new THREE.Vector2();
+  const INERTIA_STOP_SPEED = 0.015;
+  const HOME_DELAY_SECONDS = 2;
+  const HOME_RETURN_SECONDS = 1.6;
 
   function placeObjects() {
     moveFacets(elapsed);
@@ -409,9 +444,31 @@ function createOrbitalScene(host) {
     const dt = Math.min((time - previousTime) / 1000, 0.05);
     previousTime = time;
     elapsed += dt;
-    pointer.addScaledVector(angularVelocity,dt);
-    angularVelocity.multiplyScalar(Math.exp(-1.65*dt));
+    const cursorActive = elapsed-lastInteraction < 0.12;
+    if(returningHome){
+      returnProgress=Math.min(1,returnProgress+dt/HOME_RETURN_SECONDS);
+      const ease=returnProgress*returnProgress*(3-2*returnProgress);
+      pointer.copy(returnOrigin).multiplyScalar(1-ease);
+      if(returnProgress===1){pointer.set(0,0);returningHome=false;}
+    }else{
+      pointer.addScaledVector(angularVelocity,dt);
+      angularVelocity.multiplyScalar(Math.exp(-1.65*dt));
+      if(!cursorActive && angularVelocity.length()<INERTIA_STOP_SPEED){
+        angularVelocity.set(0,0);
+        quietSeconds+=dt;
+        if(quietSeconds>=HOME_DELAY_SECONDS && pointer.lengthSq()>0.000001){
+          // Equivalent nearest angles avoid unwinding several complete turns.
+          pointer.set(THREE.MathUtils.euclideanModulo(pointer.x+Math.PI,Math.PI*2)-Math.PI,
+            THREE.MathUtils.euclideanModulo(pointer.y+Math.PI,Math.PI*2)-Math.PI);
+          returnOrigin.copy(pointer);returnProgress=0;returningHome=true;
+        }
+      }else quietSeconds=0;
+    }
     host.dataset.spinSpeed = angularVelocity.length().toFixed(3);
+    host.dataset.manualRotation = pointer.length().toFixed(4);
+    host.dataset.quietSeconds = quietSeconds.toFixed(2);
+    host.dataset.rotationState = returningHome?'returning':cursorActive?'cursor':
+      angularVelocity.length()>0?'inertia':pointer.lengthSq()>0.000001?'waiting':'home';
     draw();
   }
   function updatePlayback() {
@@ -479,15 +536,16 @@ function createOrbitalScene(host) {
   function handlePointer(event) {
     if (paused || hoverIsPaused() || event.pointerType === 'touch') {lastPointer=null;return;}
     const now=event.timeStamp;
-    if(lastPointer){
+    if(lastPointer && (event.clientX!==lastPointer.x || event.clientY!==lastPointer.y)){
+      lastInteraction=elapsed;quietSeconds=0;returningHome=false;
       const dt=Math.max(0.008,Math.min((now-lastPointer.time)/1000,0.06));
       const bounds=host.getBoundingClientRect();
       const dx=(event.clientX-lastPointer.x)/bounds.width;
       const dy=(event.clientY-lastPointer.y)/bounds.height;
       // Movement speed controls angular velocity, independently of frame rate.
       angularVelocity.lerp(new THREE.Vector2(
-        THREE.MathUtils.clamp(dx*3.6/dt,-5,5),
-        THREE.MathUtils.clamp(dy*3.6/dt,-5,5)),0.48);
+        THREE.MathUtils.clamp(dx*3.6/dt,-5,5)*0.5,
+        THREE.MathUtils.clamp(dy*3.6/dt,-5,5)*0.5),0.48);
     }
     lastPointer={x:event.clientX,y:event.clientY,time:now};
   }
@@ -558,7 +616,11 @@ function createOrbitalScene(host) {
   host.dataset.facetMaterial = 'physical-glass';
   host.dataset.rearSatelliteInteraction = 'enabled';
   host.dataset.coreModel = 'extruded-mrfrog-logo';
+  host.dataset.logoEdges = 'smooth-contour-angle-weighted-normals';
   host.dataset.pointerMotion = 'inertial';
+  host.dataset.pointerSensitivity = '0.5';
+  host.dataset.homeDelay = String(HOME_DELAY_SECONDS);
+  host.dataset.homeDuration = String(HOME_RETURN_SECONDS);
   host.dataset.facetCount = String(faces.length);
   host.dataset.orbitHighlightFraction = '0.30';
   updatePlayback();
