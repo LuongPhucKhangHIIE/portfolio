@@ -219,17 +219,20 @@ html{scroll-padding-top:var(--page-header);scroll-snap-type:y mandatory}
 .technical-body strong{color:#d9d0e9;font-weight:600}
 .technical-flow{margin-top:20px;padding-top:16px;border-top:1px solid #b392ff22}
 .technical-flow-label{display:block;font-size:13px;color:#9fd4df;margin-bottom:8px}
+.project-copy .flow-scope-note{font-size:15px;line-height:1.65;color:#c7bca7;margin:0 0 16px;padding:12px 14px;border-left:2px solid #bda07277;background:#bda07208}
 .gameplay-steps{display:flex;flex-wrap:wrap;gap:10px 22px;list-style:none;padding:0;margin:0;color:#ded7ec;font-size:15px;line-height:1.6}
 .gameplay-steps li{position:relative;padding:7px 11px;border:1px solid #b392ff30;border-radius:7px;background:linear-gradient(120deg,#b392ff0c,#7adfea08);max-width:100%;overflow-wrap:anywhere}
 .gameplay-steps li:not(:last-child):after{content:"›";position:absolute;right:-16px;top:50%;transform:translateY(-50%);color:#86c8d4;font-size:19px;line-height:1}
 @media(max-width:600px){.gameplay-steps{display:grid;gap:18px}.gameplay-steps li:not(:last-child):after{content:"⌄";right:auto;left:12px;top:auto;bottom:-19px;transform:none;font-size:17px}}
 @media(min-width:761px){
- #capy-express .project-copy h3{margin:10px 0 12px}
- #capy-express .project-status{margin-bottom:12px}
- #capy-express .project-copy>p:not(.store-note){margin-bottom:16px}
- #capy-express .project-facts{padding-top:12px;margin-bottom:14px}
- #capy-express .project-scope{margin-bottom:14px}
- #capy-express .technical-overview{margin-bottom:14px}
- #capy-express .project-copy .chips{margin-bottom:12px}
- #capy-express .project-copy .store-note{margin-top:8px}
+ :is(#capy-express,#cubic-warfield) .project-copy h3{margin:10px 0 12px}
+ :is(#capy-express,#cubic-warfield) .project-status{margin-bottom:12px}
+ :is(#capy-express,#cubic-warfield) .project-copy>p:not(.store-note){margin-bottom:16px}
+ :is(#capy-express,#cubic-warfield) .project-facts{padding-top:12px;margin-bottom:14px}
+ :is(#capy-express,#cubic-warfield) .project-scope{margin-bottom:14px}
+ :is(#capy-express,#cubic-warfield) .technical-overview{margin-bottom:14px}
+ :is(#capy-express,#cubic-warfield) .project-copy .chips{margin-bottom:12px}
+ :is(#capy-express,#cubic-warfield) .project-copy .store-note{margin-top:8px}
 }
+
+#cubic-warfield .project-facts{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
