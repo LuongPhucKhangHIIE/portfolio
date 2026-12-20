@@ -225,7 +225,7 @@ function createOrbitalScene(host) {
     { radius: 2.24, tilt: [1.1, -0.3, 1.5], color: 0x8fc8ff, speed: 0.14, phase: 4.9 },
     { radius: 2.42, tilt: [0.8, 0.9, 0.55], color: 0xf2c5a3, speed: -0.12, phase: 5.8 }
   ];
-  const projectTitles = ['Conveyor Belt Buffet', 'Freelance game (to be selected)', 'Personal game (to be selected)', 'Selected game four', 'Selected game five', 'Selected game six'];
+  const projectTitles = ["Capy Express: Animal Delivery", "Deck Dish Dash", "Notigems", "Wetland Defense", "Cubic Magician", "Cubic Warfield"];
   const numerals = ['I', 'II', 'III', 'IV', 'V', 'VI'];
   const projectElements = [...document.querySelectorAll('.project')];
   let pointerHovered = null, focusedSatellite = null;

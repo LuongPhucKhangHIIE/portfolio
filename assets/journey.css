@@ -148,3 +148,28 @@ html{scroll-padding-top:var(--page-header);scroll-snap-type:y mandatory}
 .about:before{background:radial-gradient(ellipse at 85% 50%,#56448616,transparent 65%)}
 .contact-page .contact{width:100vw;margin-left:calc(50% - 50vw);border-radius:0;border-left:0;border-right:0}
 @media(max-width:760px){.orbit-scene .orbit-caption{bottom:22px}}
+
+/* Fixed gameplay players; only Cubic Warfield uses a landscape frame. */
+.project iframe{display:block;background:#08090f}
+.release-status{display:inline-flex;padding:5px 11px;border:1px solid #7adfea40;border-radius:6px;background:#7adfea0b;color:#9cdee7;font-size:13px;margin-bottom:18px}
+.project-copy .store-note{font-size:13px;line-height:1.6;max-width:40ch;margin:14px 0 0;color:var(--muted)}
+.store-link{margin-top:4px}
+.project.landscape .project-shell{grid-template-columns:minmax(0,1.65fr) minmax(240px,.85fr);gap:clamp(24px,3vw,44px)}
+.project.landscape .project-media{order:0;max-width:none;width:100%}
+.project.landscape .project-copy{order:1}
+.project.landscape .media-frame{aspect-ratio:16/9}
+@media(max-width:900px){
+ .project.landscape .project-shell{grid-template-columns:1fr}
+ .project.landscape .project-media{max-width:800px}
+ .project.landscape .project-copy{width:100%}
+ .project.landscape .project-copy h3{margin-top:10px}
+}
+
+/* Consistent reading direction: gameplay left, project information right. */
+.project .project-media{order:0}
+.project .project-copy{order:1}
+.local-video-note{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:20px;background:radial-gradient(ellipse at 50% 15%,#b392ff12,transparent 75%),#0d0e18}
+.local-video-note strong{font-size:20px;line-height:1.35;color:var(--text)}
+.local-video-note p{font-size:14px;line-height:1.65;margin:0;max-width:36ch}
+.local-video-note .button{font-size:13px;padding:10px 12px}
+.local-video-note .text-button{font-size:13px}
