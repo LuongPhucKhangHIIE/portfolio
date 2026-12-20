@@ -357,19 +357,33 @@ function createOrbitalScene(host) {
       const popup = document.createElement('span');
       popup.className = 'satellite-popup';
       popup.setAttribute('aria-hidden', 'true');
+      const popupGuide = document.createElement('span');
+      popupGuide.className = 'popup-guide';
+      popupGuide.textContent = 'GAME SHOWCASE / SELECT TO EXPLORE';
       const popupMeta = document.createElement('span');
       popupMeta.className = 'popup-meta';
-      popupMeta.textContent = 'GAME SHOWCASE / SELECT TO EXPLORE';
+      popupMeta.textContent = `Project ${numerals[orbitIndex]}`;
       const popupTitle = document.createElement('span');
       popupTitle.className = 'popup-title';
-      Array.from(hit.dataset.label).forEach((letter, charIndex) => {
-        const character = document.createElement('span');
-        character.className = 'popup-char'; character.textContent = letter;
-        character.style.setProperty('--char-index', charIndex);
-        popupTitle.append(character);
-      });
+      let charIndex = 0;
+      for (const token of projectTitles[orbitIndex].match(/\S+|\s+/g) || []) {
+        if (/^\s+$/.test(token)) {
+          popupTitle.append(document.createTextNode(token));
+          charIndex += token.length;
+          continue;
+        }
+        const word = document.createElement('span');
+        word.className = 'popup-word';
+        for (const letter of token) {
+          const character = document.createElement('span');
+          character.className = 'popup-char'; character.textContent = letter;
+          character.style.setProperty('--char-index', charIndex++);
+          word.append(character);
+        }
+        popupTitle.append(word);
+      }
       const cursor = document.createElement('span'); cursor.className = 'popup-cursor';
-      popupTitle.append(cursor); popup.append(popupMeta, popupTitle); hit.append(popup);
+      popupTitle.append(cursor); popup.append(popupGuide, popupMeta, popupTitle); hit.append(popup);
 
       hit.style.setProperty('--orbit-color', '#' + config.color.toString(16).padStart(6, '0'));
       hit.addEventListener('pointerenter', () => { pointerHovered = hit; refreshHover(); });

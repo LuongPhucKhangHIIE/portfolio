@@ -9,9 +9,15 @@
 .satellite-popup{position:absolute;bottom:48px;left:calc(50% + var(--tooltip-shift,0px));width:340px;max-width:calc(100vw - 32px);padding:20px 23px;text-align:left;line-height:1.4;transform:translateX(-50%) scale(.55,.35);transform-origin:50% 110%;opacity:0;pointer-events:none;border-radius:13px;border:1px solid color-mix(in srgb,var(--orbit-color) 65%,#fff 10%);background:radial-gradient(ellipse at 0 0,color-mix(in srgb,var(--orbit-color) 16%,transparent),transparent 80%),#10101ef5;box-shadow:0 16px 55px #0009,0 0 30px color-mix(in srgb,var(--orbit-color) 12%,transparent),inset 0 1px 0 #ffffff20;backdrop-filter:blur(16px);transition:opacity .12s,transform .12s}
 .satellite-popup:before{content:"";position:absolute;inset:5px;border:1px solid color-mix(in srgb,var(--orbit-color) 15%,transparent);border-radius:8px}
 .satellite-popup:after{content:"";position:absolute;left:50%;bottom:-20px;height:19px;width:1px;background:linear-gradient(var(--orbit-color),transparent);box-shadow:0 0 9px var(--orbit-color)}
-.popup-meta{display:block;font:12px/1.5 Consolas,monospace;letter-spacing:.14em;color:var(--orbit-color);margin-bottom:9px;opacity:0}
+.popup-meta{display:block;font:500 14px/1.5 Consolas,monospace;letter-spacing:.045em;color:color-mix(in srgb,var(--orbit-color) 65%,white);margin-bottom:5px;opacity:0}
 .popup-title{display:block;color:#f6f1ff;font-size:21px;font-weight:500;letter-spacing:-.025em;line-height:1.45;white-space:pre-wrap;text-shadow:0 0 16px color-mix(in srgb,var(--orbit-color) 20%,transparent)}
 .popup-char{opacity:0}
+.popup-word{display:inline-block;white-space:nowrap}
+.popup-guide{display:block;font:10px/1.5 "Segoe UI",Arial,sans-serif;letter-spacing:.055em;color:color-mix(in srgb,var(--orbit-color) 18%,#8a8597);margin-bottom:13px;opacity:0}
+.satellite-popup .popup-title{font-weight:600}
+.popup-open .popup-guide{animation:popup-letter .15s .17s both}
+.motion-off .popup-open .popup-guide{opacity:1}
+@media(prefers-reduced-motion:reduce){.popup-open .popup-guide{opacity:1;animation:none}}
 .popup-cursor{display:inline-block;height:1em;width:2px;margin-left:3px;background:var(--orbit-color);vertical-align:-.08em;opacity:0;box-shadow:0 0 8px var(--orbit-color)}
 .popup-open .satellite-popup{opacity:1;transform:translateX(-50%) scale(1);transition:opacity .15s,transform .24s cubic-bezier(.15,.8,.25,1.2)}
 .popup-below .satellite-popup{bottom:auto;top:48px;transform-origin:50% -10%}
@@ -166,10 +172,64 @@ html{scroll-padding-top:var(--page-header);scroll-snap-type:y mandatory}
 }
 
 /* Consistent reading direction: gameplay left, project information right. */
-.project .project-media{order:0}
-.project .project-copy{order:1}
+.project .project-media{order:0;align-self:start;margin-top:var(--media-rest-offset,0px)}
+@media(min-width:761px){.project .project-media{justify-self:start}}
+.project .project-copy{order:1;align-self:start;margin-top:var(--copy-rest-offset,0px)}
 .local-video-note{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:20px;background:radial-gradient(ellipse at 50% 15%,#b392ff12,transparent 75%),#0d0e18}
 .local-video-note strong{font-size:20px;line-height:1.35;color:var(--text)}
 .local-video-note p{font-size:14px;line-height:1.65;margin:0;max-width:36ch}
 .local-video-note .button{font-size:13px;padding:10px 12px}
 .local-video-note .text-button{font-size:13px}
+
+/* Confirmed project scope; detailed technical notes will be added separately. */
+.project-status{display:inline-flex;padding:5px 11px;border:1px solid var(--line);border-radius:6px;font-size:13px;line-height:1.5;margin-bottom:18px}
+.status-published{color:#9cdee7;border-color:#7adfea40;background:#7adfea0b}
+.status-completed{color:#c7b5ef;border-color:#b392ff40;background:#b392ff0b}
+.status-development{color:#d8c5a4;border-color:#dab47535;background:#dab47509}
+.project-facts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;padding-top:16px;margin:0 0 19px;border-top:1px solid var(--line)}
+.project-facts dt{font:12px/1.5 Consolas,monospace;text-transform:uppercase;letter-spacing:.08em;color:#8f879f}
+.project-facts dd{font-size:16px;line-height:1.5;color:#ded7ea;margin:6px 0 0}
+.project-scope{border-left:2px solid #b392ff45;padding-left:15px;margin-bottom:21px}
+.project-scope h4{font-size:14px;font-weight:500;color:#c5b5e1;margin:0 0 7px}
+.project-scope p{font-size:16px;line-height:1.65;margin:0;max-width:65ch}
+.project-copy .chips{margin-bottom:18px}
+.project.landscape .project-facts{grid-template-columns:1fr;gap:12px}
+@media(max-width:900px){.project.landscape .project-facts{grid-template-columns:1fr 1fr}}
+@media(max-width:420px){.project-facts{gap:12px}.project-facts dd{font-size:15px}}
+
+/* Expandable source-backed project notes keep the initial showcase concise. */
+.technical-overview{margin:0 0 20px;border:1px solid transparent;border-radius:12px;background:linear-gradient(115deg,#211a35,#102630) padding-box,linear-gradient(110deg,#b392ffb3,#7adfeaa6) border-box;box-shadow:0 0 20px #9668dd12;overflow:hidden;transition:box-shadow .22s}
+.technical-overview summary{display:grid;grid-template-columns:34px minmax(0,1fr) 30px;column-gap:12px;row-gap:0;align-items:center;padding:10px 16px;cursor:pointer;color:#f0e9ff;font-size:16px;font-weight:650;line-height:1.5;transition:background .2s}
+.technical-overview summary:before{content:"</>";grid-column:1;grid-row:1 / 3;display:grid;place-items:center;width:34px;height:34px;border:1px solid #c7a9ff55;border-radius:8px;background:#b392ff17;color:#cfc0ff;font:600 14px/1 Consolas,monospace}
+.technical-overview summary .technical-label{grid-column:2;grid-row:1;margin:0;color:#f0e9ff;font-size:16px;font-weight:650}
+.technical-overview summary .technical-hint{grid-column:2;grid-row:2;margin:0;color:#b9cad9;font-size:13px;font-weight:400}
+.technical-overview summary:after{grid-column:3;grid-row:1 / 3;display:grid;place-items:center;width:30px;height:30px;border:1px solid #7adfea66;border-radius:50%;background:#7adfea13;color:#a4edf3;font:20px/1 Consolas,monospace;transition:background .2s,box-shadow .2s}
+.technical-overview:hover{box-shadow:0 0 24px #a47af326,0 0 12px #7adfea12}
+.technical-overview summary:hover{background:#b392ff10}
+.technical-overview summary:hover:after{background:#7adfea26;box-shadow:0 0 12px #7adfea25}
+.technical-overview summary:focus-visible{outline:2px solid #7adfea;outline-offset:-3px;border-radius:10px}
+.technical-overview summary{border-bottom:1px solid transparent}
+.technical-overview[open] summary{border-bottom-color:#b392ff40}
+.technical-overview[open] .technical-body{background:#0c0d16d9}
+@media(prefers-reduced-motion:reduce){.technical-overview,.technical-overview summary,.technical-overview summary:after{transition:none}}
+.technical-body{padding:16px 18px 20px}
+.project-copy .technical-intro{font-size:14px;color:#aaa2bb;margin:0 0 12px}
+.technical-body ul{padding-left:20px;margin:0;display:grid;gap:14px;color:#aaa6bc;font-size:16px;line-height:1.65}
+.technical-body li::marker{color:#8bcbd9}
+.technical-body strong{color:#d9d0e9;font-weight:600}
+.technical-flow{margin-top:20px;padding-top:16px;border-top:1px solid #b392ff22}
+.technical-flow-label{display:block;font-size:13px;color:#9fd4df;margin-bottom:8px}
+.gameplay-steps{display:flex;flex-wrap:wrap;gap:10px 22px;list-style:none;padding:0;margin:0;color:#ded7ec;font-size:15px;line-height:1.6}
+.gameplay-steps li{position:relative;padding:7px 11px;border:1px solid #b392ff30;border-radius:7px;background:linear-gradient(120deg,#b392ff0c,#7adfea08);max-width:100%;overflow-wrap:anywhere}
+.gameplay-steps li:not(:last-child):after{content:"›";position:absolute;right:-16px;top:50%;transform:translateY(-50%);color:#86c8d4;font-size:19px;line-height:1}
+@media(max-width:600px){.gameplay-steps{display:grid;gap:18px}.gameplay-steps li:not(:last-child):after{content:"⌄";right:auto;left:12px;top:auto;bottom:-19px;transform:none;font-size:17px}}
+@media(min-width:761px){
+ #capy-express .project-copy h3{margin:10px 0 12px}
+ #capy-express .project-status{margin-bottom:12px}
+ #capy-express .project-copy>p:not(.store-note){margin-bottom:16px}
+ #capy-express .project-facts{padding-top:12px;margin-bottom:14px}
+ #capy-express .project-scope{margin-bottom:14px}
+ #capy-express .technical-overview{margin-bottom:14px}
+ #capy-express .project-copy .chips{margin-bottom:12px}
+ #capy-express .project-copy .store-note{margin-top:8px}
+}
