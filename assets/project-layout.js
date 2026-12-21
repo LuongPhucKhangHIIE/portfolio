@@ -12,7 +12,29 @@
       const copy = shell.querySelector('.project-copy');
       if (!media || !copy) continue;
       const style = getComputedStyle(shell);
-      let mediaOffset = 0, copyOffset = 0;
+      let mediaOffset = 0, copyOffset = 0, groupOffset = 0;
+      if (shell.classList.contains('project-shell--split')) {
+        const top = shell.querySelector('.project-top-row');
+        const bottom = shell.querySelector('.project-bottom-row');
+        if (top && bottom) {
+          let bottomHeight = bottom.getBoundingClientRect().height;
+          for (const details of bottom.querySelectorAll('details[open]')) {
+            if (details.parentElement.closest('details[open]')) continue;
+            const summary = details.querySelector(':scope > summary');
+            if (!summary) continue;
+            const ds = getComputedStyle(details);
+            const closedHeight = summary.getBoundingClientRect().height +
+              px(ds.borderTopWidth) + px(ds.borderBottomWidth) +
+              px(ds.paddingTop) + px(ds.paddingBottom);
+            bottomHeight -= Math.max(0, details.getBoundingClientRect().height - closedHeight);
+          }
+          const innerMin = px(style.minHeight) - px(style.paddingTop) - px(style.paddingBottom) -
+            px(style.borderTopWidth) - px(style.borderBottomWidth);
+          const collapsedHeight = top.getBoundingClientRect().height + px(style.rowGap) + bottomHeight;
+          // Center the complete collapsed group, never the expanded disclosure.
+          groupOffset = Math.max(0, (innerMin - collapsedHeight) / 2);
+        }
+      }
       if (!shell.classList.contains('project-shell--split') &&
           style.gridTemplateColumns.trim().split(/\s+/).length > 1) {
         let collapsedHeight = copy.getBoundingClientRect().height;
@@ -34,7 +56,8 @@
         mediaOffset = (restingHeight - mediaHeight) / 2;
         copyOffset = (restingHeight - collapsedHeight) / 2;
       }
-      changes.push([shell, '--media-rest-offset', mediaOffset], [shell, '--copy-rest-offset', copyOffset]);
+      changes.push([shell, '--media-rest-offset', mediaOffset], [shell, '--copy-rest-offset', copyOffset],
+        [shell, '--group-rest-offset', groupOffset]);
     }
     for (const [shell, key, value] of changes) {
       const next = `${value.toFixed(3)}px`;
@@ -47,7 +70,7 @@
   const observer = new ResizeObserver(schedule);
   for (const shell of shells) {
     observer.observe(shell);
-    for (const element of shell.querySelectorAll('.project-media,.project-copy')) observer.observe(element);
+    for (const element of shell.querySelectorAll('.project-media,.project-copy,.project-top-row,.project-bottom-row')) observer.observe(element);
     for (const details of shell.querySelectorAll('details')) details.addEventListener('toggle', schedule);
   }
   addEventListener('resize', schedule, {passive:true});

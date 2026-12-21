@@ -184,7 +184,7 @@ html{scroll-padding-top:var(--page-header);scroll-snap-type:y mandatory}
 /* Confirmed project scope; detailed technical notes will be added separately. */
 .project-status{display:inline-flex;padding:5px 11px;border:1px solid var(--line);border-radius:6px;font-size:13px;line-height:1.5;margin-bottom:18px}
 .status-published{color:#9cdee7;border-color:#7adfea40;background:#7adfea0b}
-.status-completed{color:#c7b5ef;border-color:#b392ff40;background:#b392ff0b}
+.status-completed{color:#a4e8b5;border-color:#76d99555;background:#76d99512}
 .status-development{color:#d8c5a4;border-color:#dab47535;background:#dab47509}
 .project-facts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;padding-top:16px;margin:0 0 19px;border-top:1px solid var(--line)}
 .project-facts dt{font:12px/1.5 Consolas,monospace;text-transform:uppercase;letter-spacing:.08em;color:#8f879f}
@@ -243,7 +243,6 @@ html{scroll-padding-top:var(--page-header);scroll-snap-type:y mandatory}
 #cubic-warfield .project-top-row .project-media,#cubic-warfield .project-top-row .project-copy{align-self:center;margin-top:0;min-width:0}
 #cubic-warfield .project-top-row .project-scope{margin-bottom:0}
 #cubic-warfield .project-bottom-row{width:100%;padding-top:20px;border-top:1px solid var(--line)}
-#cubic-warfield .project-bottom-row .chips{margin:0 0 14px}
 #cubic-warfield .project-bottom-row .technical-overview{margin:0}
 #cubic-warfield .project-bottom-row .technical-intro{font-size:14px;color:#aaa2bb;margin:0 0 12px}
 #cubic-warfield .project-bottom-row .flow-scope-note{font-size:15px;line-height:1.65;color:#c7bca7;margin:0 0 16px;padding:12px 14px;border-left:2px solid #bda07277;background:#bda07208}
@@ -252,3 +251,13 @@ html{scroll-padding-top:var(--page-header);scroll-snap-type:y mandatory}
  #cubic-warfield .project-top-row .project-media{max-width:800px;justify-self:center}
  #cubic-warfield .project-top-row .project-copy{width:100%}
 }
+
+/* Shared project heading order: title, technology tags, then status. */
+.project .project-copy h3 + .chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+
+/* Balance the collapsed split group without recentering it on disclosure expansion. */
+#cubic-warfield .project-top-row{margin-top:var(--group-rest-offset,0px);flex-shrink:0}
+#cubic-warfield .project-bottom-row{flex-shrink:0}
+
+.project-status{align-items:baseline;flex-wrap:wrap;column-gap:5px}
+.project-status .status-label{font-size:11px;opacity:.7;font-weight:400}
