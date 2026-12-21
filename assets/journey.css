@@ -236,3 +236,19 @@ html{scroll-padding-top:var(--page-header);scroll-snap-type:y mandatory}
 }
 
 #cubic-warfield .project-facts{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+
+/* Landscape showcase: balanced video/copy row, full-width technical disclosure. */
+#cubic-warfield .project-shell--split{display:flex;flex-direction:column;align-items:stretch;gap:24px}
+#cubic-warfield .project-top-row{display:grid;grid-template-columns:minmax(0,1.22fr) minmax(0,1fr);gap:clamp(24px,3vw,40px);align-items:center}
+#cubic-warfield .project-top-row .project-media,#cubic-warfield .project-top-row .project-copy{align-self:center;margin-top:0;min-width:0}
+#cubic-warfield .project-top-row .project-scope{margin-bottom:0}
+#cubic-warfield .project-bottom-row{width:100%;padding-top:20px;border-top:1px solid var(--line)}
+#cubic-warfield .project-bottom-row .chips{margin:0 0 14px}
+#cubic-warfield .project-bottom-row .technical-overview{margin:0}
+#cubic-warfield .project-bottom-row .technical-intro{font-size:14px;color:#aaa2bb;margin:0 0 12px}
+#cubic-warfield .project-bottom-row .flow-scope-note{font-size:15px;line-height:1.65;color:#c7bca7;margin:0 0 16px;padding:12px 14px;border-left:2px solid #bda07277;background:#bda07208}
+@media(max-width:900px){
+ #cubic-warfield .project-top-row{grid-template-columns:1fr;gap:26px}
+ #cubic-warfield .project-top-row .project-media{max-width:800px;justify-self:center}
+ #cubic-warfield .project-top-row .project-copy{width:100%}
+}

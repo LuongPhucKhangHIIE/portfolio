@@ -13,7 +13,8 @@
       if (!media || !copy) continue;
       const style = getComputedStyle(shell);
       let mediaOffset = 0, copyOffset = 0;
-      if (style.gridTemplateColumns.trim().split(/\s+/).length > 1) {
+      if (!shell.classList.contains('project-shell--split') &&
+          style.gridTemplateColumns.trim().split(/\s+/).length > 1) {
         let collapsedHeight = copy.getBoundingClientRect().height;
         for (const details of copy.querySelectorAll('details[open]')) {
           // Only outer disclosures affect the total column height.
